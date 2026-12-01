@@ -36,13 +36,15 @@ def health():
 
 async def answer(pdf: bytes, request_id: str) -> dict:
     """Answers one drawing: the counts from solve(), or why it failed."""
+    print(f"📥 {request_id}: received drawing ({len(pdf) / 1024:.0f} KB)")
     started = time.perf_counter()
     try:
         counts = Counts.validate_python(await with_request_id(request_id, solve(pdf)))
     except Exception as error:  # noqa: BLE001
-        print(f"❌ {request_id}: {error}")
+        print(f"❌ {request_id}: failed after {time.perf_counter() - started:.1f}s → {error}")
         return {"error": str(error)}
-    print(f"✅ {request_id} in {time.perf_counter() - started:.1f}s: {counts}")
+    summary = ", ".join(f"{name}: {n}" for name, n in counts.items()) or "nothing counted"
+    print(f"✅ {request_id}: done in {time.perf_counter() - started:.1f}s → {summary}")
     return {"counts": counts}
 
 

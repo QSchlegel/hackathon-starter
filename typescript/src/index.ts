@@ -17,15 +17,18 @@ const countsProblem = (counts: unknown) => {
 
 // Answers one drawing: the counts from solve(), or why it failed.
 const answer = async (file: File, requestId: string) => {
+  console.log(`📥 ${requestId}: received drawing (${(file.size / 1024).toFixed(0)} KB)`);
   const started = performance.now();
+  const seconds = () => ((performance.now() - started) / 1000).toFixed(1);
   try {
     const counts = await withRequestId(requestId, () => solve(file));
     const problem = countsProblem(counts);
     if (problem) throw new Error(problem);
-    console.log(`✅ ${requestId} in ${((performance.now() - started) / 1000).toFixed(1)}s: ${JSON.stringify(counts)}`);
+    const summary = Object.entries(counts).map(([name, n]) => `${name}: ${n}`).join(", ") || "nothing counted";
+    console.log(`✅ ${requestId}: done in ${seconds()}s → ${summary}`);
     return { counts };
   } catch (error) {
-    console.log(`❌ ${requestId}: ${(error as Error).message}`);
+    console.log(`❌ ${requestId}: failed after ${seconds()}s → ${(error as Error).message}`);
     return { error: (error as Error).message };
   }
 };
